@@ -151,7 +151,7 @@ def test_main_loop_without_webcam(monkeypatch, fake_gui, mode):
     monkeypatch.setattr(rgb_thresholding, "has_display", lambda: True)
     monkeypatch.setattr(rgb_thresholding, "select_parameters", lambda: (mode, "WebCam"))
 
-    assert rgb_thresholding.main() == 0
+    assert rgb_thresholding.main([]) == 0
     assert set(windows) == {"Color Segmenter", "Output image"}
     assert camera.released
 
@@ -159,7 +159,7 @@ def test_main_loop_without_webcam(monkeypatch, fake_gui, mode):
 def test_main_without_display(monkeypatch, caplog):
     monkeypatch.setattr(rgb_thresholding, "has_display", lambda: False)
 
-    assert rgb_thresholding.main() == 1
+    assert rgb_thresholding.main([]) == 1
     assert "No display" in caplog.text
 
 
@@ -167,14 +167,14 @@ def test_apply_limits_script_without_display(monkeypatch, caplog):
     caplog.set_level("INFO")
     monkeypatch.setattr(apply_limits, "has_display", lambda: False)
 
-    assert apply_limits.main() == 0
+    assert apply_limits.main([]) == 0
     assert "pixels are within the limits" in caplog.text
 
 
 def test_apply_limits_script_without_limits(monkeypatch):
     monkeypatch.setattr(apply_limits, "load_limits", lambda: None)
 
-    assert apply_limits.main() == 1
+    assert apply_limits.main([]) == 1
 
 
 def test_linux_without_display_variables(monkeypatch):
@@ -183,3 +183,35 @@ def test_linux_without_display_variables(monkeypatch):
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
 
     assert not display.has_display()
+
+
+def test_apply_limits_saves_the_result(tmp_path, color_image):
+    source, output = tmp_path / "in.png", tmp_path / "out.png"
+    assert get_data.write_image(source, color_image)
+    assert apply_limits.main([str(source), "--output", str(output)]) == 0
+    assert get_data.read_image(output).shape == color_image.shape
+
+
+@pytest.mark.parametrize("name", ["out.unknown", "missing/out.png"])
+def test_apply_limits_reports_a_bad_output(tmp_path, name):
+    assert apply_limits.main(["--output", str(tmp_path / name)]) == 1
+
+
+def test_image_option_skips_the_window(monkeypatch, fake_gui, tmp_path, color_image):
+    source = tmp_path / "in.png"
+    get_data.write_image(source, color_image)
+    monkeypatch.setattr(rgb_thresholding, "has_display", lambda: True)
+    monkeypatch.setattr(
+        rgb_thresholding, "select_parameters", lambda: pytest.fail("window opened")
+    )
+    assert rgb_thresholding.main(["--image", str(source), "--mode", "HSV"]) == 0
+
+
+def test_unreadable_image_option(monkeypatch):
+    monkeypatch.setattr(rgb_thresholding, "has_display", lambda: True)
+    assert rgb_thresholding.main(["--image", "missing.png"]) == 1
+
+
+def test_mode_needs_a_source():
+    with pytest.raises(SystemExit):
+        rgb_thresholding.main(["--mode", "HSV"])

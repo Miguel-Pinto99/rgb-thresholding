@@ -1,1 +1,1 @@
-{"limits": {"B": {"min": 0, "max": 72}, "G": {"min": 0, "max": 51}, "R": {"min": 0, "max": 122}}, "mode": "RGB"}
+{"limits": {"H": {"min": 35, "max": 85}, "S": {"min": 80, "max": 255}, "V": {"min": 80, "max": 255}}, "mode": "HSV"}
