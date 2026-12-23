@@ -14,10 +14,24 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "mypy>=2.5.0",
     "pre-commit>=4",
     "pytest>=8",
+    "pytest-cov>=7.1.0",
+    "types-colorama>=0.4.15.20261216",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+omit = ["tests/*"]
+
+[tool.mypy]
+# The smoke test replaces OpenCV and Qt functions on purpose.
+exclude = ["tests/smoke_gui\\.py"]
+
+[[tool.mypy.overrides]]
+module = "easygui"
+ignore_missing_imports = true

@@ -1,5 +1,7 @@
 # RGB-Thresholding
 
+[![CI](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/tests.yml/badge.svg)](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/tests.yml)
+
 ## Description
 
 A simple Python application that lets users select thresholding values with sliders, on a webcam feed or a local image, and save them to a JSON file. This tool is useful for experimenting with different thresholding techniques in real-time, aiding in computer vision projects.
