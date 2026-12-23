@@ -1,34 +1,52 @@
+import logging
+import sys
+
 import cv2
-from functions.image_processing import Image_Processing
-from gui.adjust_threshold import Window_Adjust_Threshold
-from gui.select_parameters import Window_Select_Parameters
-from functions.get_data import Get_Data
+
+from functions.display import has_display
+from functions.get_data import ImageSource
+from functions.image_processing import prepare_image
+from gui.adjust_threshold import ThresholdWindow
+from gui.select_parameters import select_parameters
+
+logger = logging.getLogger(__name__)
 
 
-def main() -> None:
-    window_select_parameters: Window_Select_Parameters = Window_Select_Parameters()
-    window_adjust_threshold: Window_Adjust_Threshold = Window_Adjust_Threshold()
-    get_data: Get_Data = Get_Data()
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    if not has_display():
+        logger.error("No display available, this application needs a desktop session")
+        return 1
 
-    mode: str
-    source: str
-    mode, source = window_select_parameters.initialize()
-    window_adjust_threshold.create_trackBars()
+    mode, source = select_parameters()
+    window = ThresholdWindow()
+    window.create_trackbars()
+    images = ImageSource()
+    get_image = images.get_webcam_frame if source == "WebCam" else images.get_picture
 
-    while True:
-        if source == "Picture":
-            image = get_data.get_image_Picture(mode)
-        elif source == "WebCam":
-            image = get_data.get_image_WebCam(mode)
-        else:
-            raise Exception("No valid source")
+    try:
+        while True:
+            image = get_image()
+            if mode == "HSV":
+                image = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+            image = prepare_image(image)
 
-        image = Image_Processing.prepare_image(image)
-        parameters = window_adjust_threshold.get_trackbar_parameters(image, mode)
-        cv2.imshow(r"Output image", image)
-        key = cv2.waitKey(1)
-        mode = window_adjust_threshold.keyboard_functions(key, mode, parameters)
+            parameters = window.read_parameters(mode)
+            window.show(image, parameters)
+            cv2.imshow("Output image", image)
+            key = cv2.waitKey(1)
+
+            # Reading the trackbars of a closed window raises, so stop here.
+            if not window.is_open():
+                break
+            mode = window.handle_key(key, mode, parameters)
+            if mode is None:
+                break
+    finally:
+        images.release()
+        cv2.destroyAllWindows()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

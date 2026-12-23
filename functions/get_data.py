@@ -1,59 +1,87 @@
+import logging
+from pathlib import Path
+
 import cv2
 import easygui
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+BUNDLED_IMAGE = Path(__file__).resolve().parent.parent / "resources/images/colors.png"
 
 
-class Get_Data:
-    def __init__(self):
-        self.image2d = None
-        self.initialized = False
-        self.frame_2d = None
-        self.camera = None
+def read_image(path: Path) -> np.ndarray | None:
+    # cv2.imread fails on non-ASCII paths on Windows, so read the bytes ourselves.
+    try:
+        data = np.fromfile(path, dtype=np.uint8)
+    except OSError:
+        return None
+    if data.size == 0:
+        return None
+    return cv2.imdecode(data, cv2.IMREAD_COLOR)
 
-    def get_image_Picture(self, mode):
-        """
-        This function retrieves an image file for processing.
-        :return: the image that was captured or loaded based on the condition of whether the program has been initialized or
-        not.
-        """
 
-        initialized = self.initialized
+def load_bundled_image() -> np.ndarray:
+    image = read_image(BUNDLED_IMAGE)
+    if image is None:
+        raise FileNotFoundError(f"Bundled image is missing or broken: {BUNDLED_IMAGE}")
+    return image
 
-        if not initialized:
-            path_filename = easygui.fileopenbox(
-                title="Select image file",
-                default="*.png",
-                filetypes=["*.png", "*.jpg", "*.bmp"],
-            )
 
-            if path_filename:
-                self.initialized = True
-                self.image2d = cv2.imread(path_filename, cv2.IMREAD_COLOR)
-            else:
-                raise ValueError("No file selected")
+class ImageSource:
+    """Provide frames from a chosen picture or from the webcam."""
 
-        image = self.image2d
-        if mode == "HSV":
-            image = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-        return image
+    def __init__(self) -> None:
+        self.picture: np.ndarray | None = None
+        self.camera: cv2.VideoCapture | None = None
+        self.camera_failing = False
 
-    def get_image_WebCam(self, mode):
-        """
-        This function captures images from a webcam, converts them to HSV color space if specified, processes the images,
-        displays them, and allows for keyboard interactions.
+    def get_picture(self) -> np.ndarray:
+        if self.picture is None:
+            self.picture = self._select_picture()
+        return self.picture
 
-        :param mode: The `mode` parameter in the `get_image_WebCam` function is used to specify the color space conversion
-        mode for the captured image. It can take on the value of 'HSV' to convert the image from BGR to HSV color space
-        """
+    def get_webcam_frame(self) -> np.ndarray:
+        if self.camera is None:
+            self.camera = cv2.VideoCapture(0)
+            if not self.camera.isOpened():
+                logger.warning("No webcam found, using %s instead", BUNDLED_IMAGE.name)
 
-        image2d = self.image2d
-        initialized = self.initialized
+        if self.camera.isOpened():
+            success, frame = self.camera.read()
+            if success:
+                if self.camera_failing:
+                    logger.info("Webcam is delivering frames again")
+                    self.camera_failing = False
+                return frame
+            if not self.camera_failing:
+                logger.warning(
+                    "Webcam returned no frame, showing %s and retrying",
+                    BUNDLED_IMAGE.name,
+                )
+                self.camera_failing = True
 
-        if not initialized:
-            image2d = cv2.VideoCapture(0)
-            self.initialized = True
-            self.image2d = image2d
+        if self.picture is None:
+            self.picture = load_bundled_image()
+        return self.picture
 
-        _, image = image2d.read()
-        if mode == "HSV":
-            image = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-        return image
+    def release(self) -> None:
+        if self.camera is not None:
+            self.camera.release()
+            self.camera = None
+
+    def _select_picture(self) -> np.ndarray:
+        path = easygui.fileopenbox(
+            title="Select image file",
+            default="*.png",
+            filetypes=["*.png", "*.jpg", "*.bmp"],
+        )
+        if path:
+            image = read_image(Path(path))
+            if image is not None:
+                return image
+            logger.warning("Could not read the selected image")
+        else:
+            logger.warning("No file selected")
+        logger.warning("Using the bundled %s instead", BUNDLED_IMAGE.name)
+        return load_bundled_image()

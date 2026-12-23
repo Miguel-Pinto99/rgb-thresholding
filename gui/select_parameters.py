@@ -1,45 +1,48 @@
-from PySide6.QtWidgets import (
-    QApplication,
-    QMainWindow,
-    QWidget,
-    QVBoxLayout,
-    QComboBox,
-    QPushButton,
-    QLabel,
-)
+import os
 import sys
 
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
-class Window_Select_Parameters:
-    def initialize(self) -> tuple[str, str]:
-        """Get parameters through PyQt GUI"""
-        self.app = QApplication(sys.argv)
-        self.window = QMainWindow()
-        self.window.setWindowTitle("Image thresholding")
-        self.window.setGeometry(100, 100, 400, 200)
 
-        central_widget = QWidget()
-        self.window.setCentralWidget(central_widget)
-        layout = QVBoxLayout(central_widget)
+def select_parameters() -> tuple[str, str]:
+    """Ask for the color model and image source in a Qt window."""
+    # On Linux, importing cv2 points Qt at OpenCV's own plugins, which PySide6
+    # cannot load.
+    if sys.platform.startswith("linux"):
+        os.environ.pop("QT_QPA_PLATFORM_PLUGIN_PATH", None)
 
-        self.mode_combo = QComboBox()
-        self.mode_combo.addItems(["RGB", "HSV"])
-        self.source_combo = QComboBox()
-        self.source_combo.addItems(["Picture", "WebCam"])
+    app = QApplication.instance() or QApplication(sys.argv)
+    window = QMainWindow()
+    window.setWindowTitle("Image thresholding")
+    window.setGeometry(100, 100, 400, 200)
 
-        layout.addWidget(QLabel("Mode:"))
-        layout.addWidget(self.mode_combo)
-        layout.addWidget(QLabel("Source:"))
-        layout.addWidget(self.source_combo)
+    central_widget = QWidget()
+    window.setCentralWidget(central_widget)
+    layout = QVBoxLayout(central_widget)
 
-        button = QPushButton("Select")
-        button.clicked.connect(self.window.close)
-        layout.addWidget(button)
+    mode_combo = QComboBox()
+    mode_combo.addItems(["RGB", "HSV"])
+    source_combo = QComboBox()
+    source_combo.addItems(["Picture", "WebCam"])
 
-        self.window.show()
-        self.app.exec_()
+    layout.addWidget(QLabel("Mode:"))
+    layout.addWidget(mode_combo)
+    layout.addWidget(QLabel("Source:"))
+    layout.addWidget(source_combo)
 
-        mode: str = self.mode_combo.currentText()
-        source: str = self.source_combo.currentText()
+    button = QPushButton("Select")
+    button.clicked.connect(window.close)
+    layout.addWidget(button)
 
-        return mode, source
+    window.show()
+    app.exec()
+
+    return mode_combo.currentText(), source_combo.currentText()
