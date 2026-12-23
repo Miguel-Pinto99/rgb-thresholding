@@ -8,6 +8,10 @@ on:
 permissions:
     contents: read
 
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
 jobs:
     pytest:
         strategy:
@@ -30,6 +34,9 @@ jobs:
                       libxcb-xinerama0 libxcb-xkb1
             - run: uv run --locked mypy .
             - run: uv run --locked pytest --cov
+            - name: Coverage table in the job summary
+              shell: bash
+              run: uv run --locked coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
             - name: Run the applications without a display
               if: runner.os == 'Linux'
               run: |
@@ -38,3 +45,15 @@ jobs:
             - name: Smoke test with real windows and no webcam
               if: runner.os == 'Linux'
               run: xvfb-run -a uv run --locked python tests/smoke_gui.py
+
+    audit:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: astral-sh/setup-uv@v10.4.2
+              with:
+                  enable-cache: true
+            - name: Look for known vulnerabilities in the dependencies
+              run: |
+                  uv export --locked --no-hashes --no-emit-project -o requirements-audit.txt
+                  uvx pip-audit -r requirements-audit.txt

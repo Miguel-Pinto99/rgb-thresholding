@@ -1,6 +1,11 @@
 # RGB-Thresholding
 
 [![CI](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/tests.yml/badge.svg)](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/tests.yml)
+[![CodeQL](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/codeql.yml/badge.svg)](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/codeql.yml)
+[![Python](https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
+[![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
+[![Ruff](https://img.shields.io/badge/lint-ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 
 ## Description
 
@@ -13,6 +18,8 @@ A simple Python application that lets users select thresholding values with slid
 - Adjustable thresholding values using sliders
 - Supports input from webcam or local image
 - Supports two color models (HSV and RGB)
+- Runs without a webcam: it falls back to a bundled image
+- Command line options, to use it in scripts
 
 ## Tools and Libraries
 This project utilizes the following tools and libraries:
@@ -63,3 +70,28 @@ q- Load last saved limits
 m/n- Change to HSV/RGB representation
 e- exit
 ```
+
+## Command line
+
+| Command | What it does |
+| --- | --- |
+| `uv run rgb_thresholding.py` | Asks for the source and color model in a window |
+| `uv run rgb_thresholding.py --image photo.png --mode HSV` | Opens an image directly |
+| `uv run rgb_thresholding.py --webcam` | Opens the webcam directly |
+| `uv run apply_limits.py photo.png` | Shows the image with the saved limits applied |
+| `uv run apply_limits.py photo.png --output result.png` | Saves the result to a file |
+
+Add `--help` to see every option.
+
+## Development
+
+```bash
+uv sync
+uv run pytest --cov
+uv run mypy .
+uv run pre-commit run --all-files
+```
+
+## CI/CD
+
+Every pull request runs lint and format checks (Ruff), type checks (mypy), tests on Linux and Windows, a smoke test with real windows, a dependency audit and CodeQL. Dependabot updates the dependencies every month, and a `v*` tag publishes a GitHub Release.
