@@ -1,0 +1,22 @@
+name: release
+
+on:
+    push:
+        tags: ["v*"]
+
+permissions:
+    contents: read
+
+jobs:
+    tests:
+        uses: ./.github/workflows/tests.yml
+
+    release:
+        needs: tests
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+              env:
+                  GH_TOKEN: ${{ github.token }}

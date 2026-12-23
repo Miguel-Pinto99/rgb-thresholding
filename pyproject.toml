@@ -26,7 +26,7 @@ pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.coverage.run]
-omit = ["tests/*"]
+include = ["apply_limits.py", "rgb_thresholding.py", "functions/*", "gui/*"]
 
 [tool.mypy]
 # The smoke test replaces OpenCV and Qt functions on purpose.
