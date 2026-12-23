@@ -39,9 +39,10 @@ def main() -> int:
             # Reading the trackbars of a closed window raises, so stop here.
             if not window.is_open():
                 break
-            mode = window.handle_key(key, mode, parameters)
-            if mode is None:
+            next_mode = window.handle_key(key, mode, parameters)
+            if next_mode is None:
                 break
+            mode = next_mode
     finally:
         images.release()
         cv2.destroyAllWindows()
