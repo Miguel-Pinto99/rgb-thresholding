@@ -21,6 +21,20 @@ A simple Python application that lets users select thresholding values with slid
 - Runs without a webcam: it falls back to a bundled image
 - Command line options, to use it in scripts
 
+## Example
+
+The sliders pick the blue squares of the bundled image. The mask is on the left and the result on the right:
+
+![Slider window with the mask and the selected blue squares](docs/window.png)
+
+The same image with other saved limits, using `apply-limits` (HSV):
+
+| Original | Green (H 35-85) | Blue (H 86-125) | Pink, purple and dark red (H 130-179) |
+| --- | --- | --- | --- |
+| ![Color squares](src/rgb_thresholding/resources/colors.png) | ![Green squares only](docs/green.png) | ![Blue squares only](docs/blue.png) | ![Pink, purple and dark red squares only](docs/pink.png) |
+
+In all three, S and V go from 80 to 255.
+
 ## Tools and Libraries
 This project utilizes the following tools and libraries:
 
