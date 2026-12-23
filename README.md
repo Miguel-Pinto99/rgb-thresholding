@@ -94,4 +94,4 @@ uv run pre-commit run --all-files
 
 ## CI/CD
 
-Every pull request runs lint and format checks (Ruff), type checks (mypy), tests on Linux and Windows, a smoke test with real windows, a dependency audit and CodeQL. Dependabot updates the dependencies every month, and a `v*` tag publishes a GitHub Release.
+Every pull request runs lint and format checks (Ruff), type checks (mypy), tests on Linux and Windows, a smoke test with real windows, a dependency audit and CodeQL. Dependabot updates the dependencies every month, and a `v*` tag runs the tests again and then publishes a GitHub Release.
