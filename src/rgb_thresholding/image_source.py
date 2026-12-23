@@ -1,4 +1,5 @@
 import logging
+from importlib.resources import files
 from pathlib import Path
 
 import cv2
@@ -7,7 +8,7 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
-BUNDLED_IMAGE = Path(__file__).resolve().parent.parent / "resources/images/colors.png"
+BUNDLED_IMAGE = Path(str(files("rgb_thresholding"))) / "resources/colors.png"
 
 
 def read_image(path: Path) -> np.ndarray | None:

@@ -4,15 +4,12 @@ Needs a display (xvfb in CI) and never opens a real webcam.
 """
 
 import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cv2
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QComboBox, QPushButton
 
-import rgb_thresholding
+from rgb_thresholding import app
 
 
 class NoCamera:
@@ -52,7 +49,7 @@ def exec_and_choose(*args) -> int:
 
 # Let the application create its own QApplication, as it does for a user.
 QApplication.exec = exec_and_choose
-exit_code = rgb_thresholding.main()
+exit_code = app.main()
 if next(keys, None) is not None:
     sys.exit("The application stopped before the last scripted key")
 sys.exit(exit_code)

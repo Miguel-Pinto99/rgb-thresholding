@@ -1,7 +1,7 @@
 # RGB-Thresholding
 
-[![CI](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/tests.yml/badge.svg)](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/tests.yml)
-[![CodeQL](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/codeql.yml/badge.svg)](https://github.com/Miguel-Pinto99/rgb-thresholding/actions/workflows/codeql.yml)
+[![CI](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/tests.yml/badge.svg)](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/tests.yml)
+[![CodeQL](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/codeql.yml/badge.svg)](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/codeql.yml)
 [![Python](https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
 [![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
@@ -31,7 +31,7 @@ This project utilizes the following tools and libraries:
 ## Usage
 1. Clone the repository:
     ```bash
-    git clone https://github.com/Miguel-Pinto99/rgb-thresholding.git
+    git clone https://github.com/dr-pintas/rgb-thresholding.git
     ```
 
 2. Install UV:
@@ -46,21 +46,21 @@ This project utilizes the following tools and libraries:
 
 4. Run the script:
     ```bash
-    uv run rgb_thresholding.py
+    uv run rgb-thresholding
     ```
 
 5. Select the image source and the color representation. To skip this window, use `--webcam` or `--image photo.png`, with `--mode HSV` if needed.
 
     ![image](https://github.com/user-attachments/assets/02ebef1d-a829-4abb-a22b-ba54b2ea3bb2)
 
-6. A window will open displaying the webcam feed or the chosen image. Use the sliders to select your desired thresholding limits and then press 'w'. Without a webcam, or if no image is selected, `resources/images/colors.png` is used.
+6. A window will open displaying the webcam feed or the chosen image. Use the sliders to select your desired thresholding limits and then press 'w'. The limits are saved to `limits.json` in the folder you run the command from. Without a webcam, or if no image is selected, the bundled sample [`colors.png`](src/rgb_thresholding/resources/colors.png) is used.
 
 7. Apply limits to an image:
     ```bash
-    uv run apply_limits.py photo.png --output result.png
+    uv run apply-limits photo.png --output result.png
     ```
 
-    Without `--output` the result opens in a window. Without an image, the bundled `colors.png` is used.
+    Without `--output` the result opens in a window. Without an image, the bundled `colors.png` is used. Without a `limits.json`, the bundled [sample limits](src/rgb_thresholding/resources/limits.json) are used.
 
 ## Instructions
 
@@ -75,11 +75,11 @@ e- exit
 
 | Command | What it does |
 | --- | --- |
-| `uv run rgb_thresholding.py` | Asks for the source and color model in a window |
-| `uv run rgb_thresholding.py --image photo.png --mode HSV` | Opens an image directly |
-| `uv run rgb_thresholding.py --webcam` | Opens the webcam directly |
-| `uv run apply_limits.py photo.png` | Shows the image with the saved limits applied |
-| `uv run apply_limits.py photo.png --output result.png` | Saves the result to a file |
+| `uv run rgb-thresholding` | Asks for the source and color model in a window |
+| `uv run rgb-thresholding --image photo.png --mode HSV` | Opens an image directly |
+| `uv run rgb-thresholding --webcam` | Opens the webcam directly |
+| `uv run apply-limits photo.png` | Shows the image with the saved limits applied |
+| `uv run apply-limits photo.png --output result.png` | Saves the result to a file |
 
 Add `--help` to see every option.
 

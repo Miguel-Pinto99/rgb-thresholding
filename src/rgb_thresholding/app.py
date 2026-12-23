@@ -7,11 +7,11 @@ from pathlib import Path
 
 import cv2
 
-from functions.display import has_display
-from functions.get_data import ImageSource, read_image
-from functions.image_processing import prepare_image
-from gui.adjust_threshold import ThresholdWindow
-from gui.select_parameters import select_parameters
+from rgb_thresholding.display import has_display
+from rgb_thresholding.image_processing import prepare_image
+from rgb_thresholding.image_source import ImageSource, read_image
+from rgb_thresholding.source_dialog import ask_mode_and_source
+from rgb_thresholding.threshold_window import ThresholdWindow
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ def main(arguments: list[str] | None = None) -> int:
         mode = options.mode or "RGB"
         source = "WebCam" if options.webcam else "Picture"
     else:
-        mode, source = select_parameters()
+        mode, source = ask_mode_and_source()
     window = ThresholdWindow()
     window.create_trackbars()
     images = ImageSource(picture)

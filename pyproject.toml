@@ -12,6 +12,14 @@ dependencies = [
     "screeninfo>=0.8.1",
 ]
 
+[project.scripts]
+rgb-thresholding = "rgb_thresholding.app:main"
+apply-limits = "rgb_thresholding.apply_limits:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [dependency-groups]
 dev = [
     "mypy>=2.5.0",
@@ -22,13 +30,13 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.coverage.run]
-include = ["apply_limits.py", "rgb_thresholding.py", "functions/*", "gui/*"]
+include = ["src/*"]
 
 [tool.mypy]
+mypy_path = "src"
 # The smoke test replaces OpenCV and Qt functions on purpose.
 exclude = ["tests/smoke_gui\\.py"]
 

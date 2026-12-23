@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from colorama import Fore, Style
 
-from functions.limits import (
+from rgb_thresholding.limits import (
     CHANNELS,
     LIMITS_PATH,
     build_limits,
