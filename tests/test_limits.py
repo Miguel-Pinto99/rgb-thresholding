@@ -1,7 +1,14 @@
 import numpy as np
 import pytest
 
-from functions.limits import apply_limits, build_limits, load_limits, save_limits
+from rgb_thresholding.limits import (
+    LIMITS_PATH,
+    SAMPLE_LIMITS_PATH,
+    apply_limits,
+    build_limits,
+    load_limits,
+    save_limits,
+)
 
 
 @pytest.mark.parametrize("mode", ["RGB", "HSV"])
@@ -49,7 +56,17 @@ def test_save_reports_unwritable_path(tmp_path):
 
 
 def test_bundled_limits_file_is_valid():
-    assert load_limits() is not None
+    assert load_limits(SAMPLE_LIMITS_PATH) is not None
+
+
+def test_saved_limits_replace_the_sample():
+    assert load_limits() == load_limits(SAMPLE_LIMITS_PATH)
+
+    parameters = build_limits("RGB", [1, 2, 3], [4, 5, 6])
+    assert save_limits(parameters)
+
+    assert LIMITS_PATH.is_file()
+    assert load_limits() == parameters
 
 
 def test_apply_rgb_limits_keeps_only_blue(color_image):

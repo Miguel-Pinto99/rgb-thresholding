@@ -25,7 +25,7 @@ def create_application() -> QApplication:
             os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = opencv_plugins
 
 
-def select_parameters() -> tuple[str, str]:
+def ask_mode_and_source() -> tuple[str, str]:
     """Ask for the color model and image source in a Qt window."""
     app = QApplication.instance() or create_application()
     window = QMainWindow()

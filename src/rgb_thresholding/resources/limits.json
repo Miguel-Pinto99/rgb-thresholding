@@ -1,0 +1,1 @@
+{"limits": {"H": {"min": 35, "max": 85}, "S": {"min": 80, "max": 255}, "V": {"min": 80, "max": 255}}, "mode": "HSV"}

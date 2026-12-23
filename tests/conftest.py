@@ -2,6 +2,12 @@ import numpy as np
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def work_in_empty_folder(tmp_path, monkeypatch):
+    """Keep a limits.json of the developer out of the tests."""
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def color_image() -> np.ndarray:
     """A BGR image with a blue, a green and a red 20x20 block."""

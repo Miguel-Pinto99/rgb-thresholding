@@ -7,11 +7,15 @@ import numpy as np
 import pytest
 from screeninfo.common import ScreenInfoError
 
-import apply_limits
-import rgb_thresholding
-from functions import display, get_data, image_processing
-from functions.limits import build_limits, load_limits
-from gui import adjust_threshold
+from rgb_thresholding import (
+    app,
+    apply_limits,
+    display,
+    image_processing,
+    image_source,
+    threshold_window,
+)
+from rgb_thresholding.limits import build_limits, load_limits
 
 
 class FakeCamera:
@@ -63,19 +67,19 @@ def use_camera(monkeypatch, camera):
 
 def test_no_webcam_falls_back_to_bundled_image(monkeypatch, caplog):
     use_camera(monkeypatch, FakeCamera(opened=False))
-    images = get_data.ImageSource()
+    images = image_source.ImageSource()
 
     for _ in range(3):
         frame = images.get_webcam_frame()
 
-    assert np.array_equal(frame, get_data.load_bundled_image())
+    assert np.array_equal(frame, image_source.load_bundled_image())
     assert caplog.text.count("No webcam found") == 1
 
 
 def test_webcam_retries_after_a_lost_frame(monkeypatch, caplog, color_image):
     caplog.set_level("INFO")
     use_camera(monkeypatch, FakeCamera(True, [None, None, color_image]))
-    images = get_data.ImageSource()
+    images = image_source.ImageSource()
 
     images.get_webcam_frame()
     images.get_webcam_frame()
@@ -87,11 +91,11 @@ def test_webcam_retries_after_a_lost_frame(monkeypatch, caplog, color_image):
 
 @pytest.mark.parametrize("selection", [None, "does_not_exist.png"])
 def test_unusable_picture_falls_back(monkeypatch, caplog, selection):
-    monkeypatch.setattr(get_data.easygui, "fileopenbox", lambda **kwargs: selection)
+    monkeypatch.setattr(image_source.easygui, "fileopenbox", lambda **kwargs: selection)
 
-    image = get_data.ImageSource().get_picture()
+    image = image_source.ImageSource().get_picture()
 
-    assert np.array_equal(image, get_data.load_bundled_image())
+    assert np.array_equal(image, image_source.load_bundled_image())
     assert "Using the bundled" in caplog.text
 
 
@@ -99,7 +103,7 @@ def test_read_image_with_non_ascii_path(tmp_path, color_image):
     path = tmp_path / "imagem_ç_ã.png"
     path.write_bytes(cv2.imencode(".png", color_image)[1].tobytes())
 
-    assert np.array_equal(get_data.read_image(path), color_image)
+    assert np.array_equal(image_source.read_image(path), color_image)
 
 
 def test_no_monitor_uses_default_size(monkeypatch, color_image):
@@ -114,7 +118,7 @@ def test_no_monitor_uses_default_size(monkeypatch, color_image):
 def test_keys_save_and_load_limits(fake_gui, tmp_path):
     trackbars, _, _ = fake_gui
     path = tmp_path / "limits.json"
-    window = adjust_threshold.ThresholdWindow(path)
+    window = threshold_window.ThresholdWindow(path)
     window.create_trackbars()
     trackbars.update({"LOW B/H": 10, "HIGH B/H": 5, "HIGH G/S": 20})
 
@@ -135,7 +139,7 @@ def test_keys_save_and_load_limits(fake_gui, tmp_path):
 
 def test_load_key_without_file_keeps_trackbars(fake_gui, tmp_path):
     trackbars, _, _ = fake_gui
-    window = adjust_threshold.ThresholdWindow(tmp_path / "limits.json")
+    window = threshold_window.ThresholdWindow(tmp_path / "limits.json")
     window.create_trackbars()
 
     assert window.handle_key(ord("q"), "RGB", {}) == "RGB"
@@ -148,18 +152,18 @@ def test_main_loop_without_webcam(monkeypatch, fake_gui, mode):
     keys.extend([-1, ord("m"), ord("n"), ord("e")])
     camera = FakeCamera(opened=False)
     use_camera(monkeypatch, camera)
-    monkeypatch.setattr(rgb_thresholding, "has_display", lambda: True)
-    monkeypatch.setattr(rgb_thresholding, "select_parameters", lambda: (mode, "WebCam"))
+    monkeypatch.setattr(app, "has_display", lambda: True)
+    monkeypatch.setattr(app, "ask_mode_and_source", lambda: (mode, "WebCam"))
 
-    assert rgb_thresholding.main() == 0
+    assert app.main([]) == 0
     assert set(windows) == {"Color Segmenter", "Output image"}
     assert camera.released
 
 
 def test_main_without_display(monkeypatch, caplog):
-    monkeypatch.setattr(rgb_thresholding, "has_display", lambda: False)
+    monkeypatch.setattr(app, "has_display", lambda: False)
 
-    assert rgb_thresholding.main() == 1
+    assert app.main([]) == 1
     assert "No display" in caplog.text
 
 
@@ -167,14 +171,14 @@ def test_apply_limits_script_without_display(monkeypatch, caplog):
     caplog.set_level("INFO")
     monkeypatch.setattr(apply_limits, "has_display", lambda: False)
 
-    assert apply_limits.main() == 0
+    assert apply_limits.main([]) == 0
     assert "pixels are within the limits" in caplog.text
 
 
 def test_apply_limits_script_without_limits(monkeypatch):
     monkeypatch.setattr(apply_limits, "load_limits", lambda: None)
 
-    assert apply_limits.main() == 1
+    assert apply_limits.main([]) == 1
 
 
 def test_linux_without_display_variables(monkeypatch):
@@ -183,3 +187,35 @@ def test_linux_without_display_variables(monkeypatch):
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
 
     assert not display.has_display()
+
+
+def test_apply_limits_saves_the_result(tmp_path, color_image):
+    source, output = tmp_path / "in.png", tmp_path / "out.png"
+    assert image_source.write_image(source, color_image)
+    assert apply_limits.main([str(source), "--output", str(output)]) == 0
+    assert image_source.read_image(output).shape == color_image.shape
+
+
+@pytest.mark.parametrize("name", ["out.unknown", "missing/out.png"])
+def test_apply_limits_reports_a_bad_output(tmp_path, name):
+    assert apply_limits.main(["--output", str(tmp_path / name)]) == 1
+
+
+def test_image_option_skips_the_window(monkeypatch, fake_gui, tmp_path, color_image):
+    source = tmp_path / "in.png"
+    image_source.write_image(source, color_image)
+    monkeypatch.setattr(app, "has_display", lambda: True)
+    monkeypatch.setattr(
+        app, "ask_mode_and_source", lambda: pytest.fail("window opened")
+    )
+    assert app.main(["--image", str(source), "--mode", "HSV"]) == 0
+
+
+def test_unreadable_image_option(monkeypatch):
+    monkeypatch.setattr(app, "has_display", lambda: True)
+    assert app.main(["--image", "missing.png"]) == 1
+
+
+def test_mode_needs_a_source():
+    with pytest.raises(SystemExit):
+        app.main(["--mode", "HSV"])
