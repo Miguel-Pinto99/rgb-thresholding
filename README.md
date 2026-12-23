@@ -2,14 +2,10 @@
 
 [![CI](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/tests.yml/badge.svg)](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/tests.yml)
 [![CodeQL](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/codeql.yml/badge.svg)](https://github.com/dr-pintas/rgb-thresholding/actions/workflows/codeql.yml)
-[![Python](https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
-[![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
-[![Ruff](https://img.shields.io/badge/lint-ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 
 ## Description
 
-A simple Python application that lets users select thresholding values with sliders, on a webcam feed or a local image, and save them to a JSON file. This tool is useful for experimenting with different thresholding techniques in real-time, aiding in computer vision projects.
+A small Python application for choosing thresholding values with sliders, on a webcam feed or a local image, and saving them to a JSON file. You see the result while you move the sliders, which helps when you are trying out thresholds for a computer vision project. It needs Python 3.13 or later.
 
 ![Screenshot 2024-10-19 180124](https://github.com/user-attachments/assets/5f4915c0-57ad-49ad-afc8-56396e191ad3)
 
@@ -36,11 +32,7 @@ The same image with other saved limits, using `apply-limits` (HSV):
 In all three, S and V go from 80 to 255.
 
 ## Tools and Libraries
-This project utilizes the following tools and libraries:
-
-- **OpenCV**: An open-source computer vision and machine learning software library. [OpenCV Documentation](https://docs.opencv.org/)
-- **UV**: A Python package and project manager. [UV Documentation](https://docs.astral.sh/uv/getting-started/installation/)
-- **pre-commit**: A framework for managing and maintaining multi-language pre-commit hooks. [pre-commit Documentation](https://pre-commit.com)
+The image processing is done with [OpenCV](https://docs.opencv.org/). [uv](https://docs.astral.sh/uv/getting-started/installation/) manages Python and the packages, [pre-commit](https://pre-commit.com) runs the checks before each commit, and [Ruff](https://docs.astral.sh/ruff/) does the linting.
 
 ## Usage
 1. Clone the repository:
