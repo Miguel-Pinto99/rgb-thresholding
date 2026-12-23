@@ -42,7 +42,7 @@ This project utilizes the following tools and libraries:
     uv run rgb_thresholding.py
     ```
 
-5. Select the image source and the color representation.
+5. Select the image source and the color representation. To skip this window, use `--webcam` or `--image photo.png`, with `--mode HSV` if needed.
 
     ![image](https://github.com/user-attachments/assets/02ebef1d-a829-4abb-a22b-ba54b2ea3bb2)
 
@@ -50,10 +50,10 @@ This project utilizes the following tools and libraries:
 
 7. Apply limits to an image:
     ```bash
-    uv run apply_limits.py
+    uv run apply_limits.py photo.png --output result.png
     ```
 
-    To use another input, change `IMAGE_PATH` in `apply_limits.py`.
+    Without `--output` the result opens in a window. Without an image, the bundled `colors.png` is used.
 
 ## Instructions
 

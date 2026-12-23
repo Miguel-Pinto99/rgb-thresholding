@@ -21,6 +21,16 @@ def read_image(path: Path) -> np.ndarray | None:
     return cv2.imdecode(data, cv2.IMREAD_COLOR)
 
 
+def write_image(path: Path, image: np.ndarray) -> bool:
+    try:
+        success, data = cv2.imencode(path.suffix, image)
+        if success:
+            path.write_bytes(data.tobytes())
+    except (cv2.error, OSError):
+        return False
+    return success
+
+
 def load_bundled_image() -> np.ndarray:
     image = read_image(BUNDLED_IMAGE)
     if image is None:
@@ -31,8 +41,8 @@ def load_bundled_image() -> np.ndarray:
 class ImageSource:
     """Provide frames from a chosen picture or from the webcam."""
 
-    def __init__(self) -> None:
-        self.picture: np.ndarray | None = None
+    def __init__(self, picture: np.ndarray | None = None) -> None:
+        self.picture = picture
         self.camera: cv2.VideoCapture | None = None
         self.camera_failing = False
 

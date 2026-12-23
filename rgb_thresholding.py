@@ -1,10 +1,14 @@
+"""Pick RGB or HSV thresholds on a webcam feed or an image."""
+
+import argparse
 import logging
 import sys
+from pathlib import Path
 
 import cv2
 
 from functions.display import has_display
-from functions.get_data import ImageSource
+from functions.get_data import ImageSource, read_image
 from functions.image_processing import prepare_image
 from gui.adjust_threshold import ThresholdWindow
 from gui.select_parameters import select_parameters
@@ -12,16 +16,47 @@ from gui.select_parameters import select_parameters
 logger = logging.getLogger(__name__)
 
 
-def main() -> int:
+def parse_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Without --image or --webcam, a window asks for the source and mode.",
+    )
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--image", type=Path, help="use this image")
+    source.add_argument("--webcam", action="store_true", help="use the webcam")
+    parser.add_argument(
+        "--mode",
+        choices=["RGB", "HSV"],
+        help="color model, with --image or --webcam (default: RGB)",
+    )
+    options = parser.parse_args(arguments)
+    if options.mode and not (options.image or options.webcam):
+        parser.error("--mode needs --image or --webcam")
+    return options
+
+
+def main(arguments: list[str] | None = None) -> int:
+    options = parse_arguments(arguments)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     if not has_display():
         logger.error("No display available, this application needs a desktop session")
         return 1
 
-    mode, source = select_parameters()
+    picture = None
+    if options.image:
+        picture = read_image(options.image)
+        if picture is None:
+            logger.error("Could not read image %s", options.image)
+            return 1
+
+    if options.image or options.webcam:
+        mode = options.mode or "RGB"
+        source = "WebCam" if options.webcam else "Picture"
+    else:
+        mode, source = select_parameters()
     window = ThresholdWindow()
     window.create_trackbars()
-    images = ImageSource()
+    images = ImageSource(picture)
     get_image = images.get_webcam_frame if source == "WebCam" else images.get_picture
 
     try:
