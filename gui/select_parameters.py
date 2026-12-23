@@ -12,14 +12,22 @@ from PySide6.QtWidgets import (
 )
 
 
+def create_application() -> QApplication:
+    # On Linux, importing cv2 points Qt at OpenCV's own plugins, which PySide6
+    # cannot load. OpenCV still needs the variable for its windows, so restore it.
+    opencv_plugins = None
+    if sys.platform.startswith("linux"):
+        opencv_plugins = os.environ.pop("QT_QPA_PLATFORM_PLUGIN_PATH", None)
+    try:
+        return QApplication(sys.argv)
+    finally:
+        if opencv_plugins is not None:
+            os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = opencv_plugins
+
+
 def select_parameters() -> tuple[str, str]:
     """Ask for the color model and image source in a Qt window."""
-    # On Linux, importing cv2 points Qt at OpenCV's own plugins, which PySide6
-    # cannot load.
-    if sys.platform.startswith("linux"):
-        os.environ.pop("QT_QPA_PLATFORM_PLUGIN_PATH", None)
-
-    app = QApplication.instance() or QApplication(sys.argv)
+    app = QApplication.instance() or create_application()
     window = QMainWindow()
     window.setWindowTitle("Image thresholding")
     window.setGeometry(100, 100, 400, 200)

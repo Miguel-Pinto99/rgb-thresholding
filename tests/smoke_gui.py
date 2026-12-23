@@ -42,8 +42,16 @@ def scripted_wait_key(delay: int) -> int:
 cv2.VideoCapture = lambda index: NoCamera()
 cv2.waitKey = scripted_wait_key
 
-app = QApplication(sys.argv)
-QTimer.singleShot(500, choose_webcam)
+real_exec = QApplication.exec
+
+
+def exec_and_choose(*args) -> int:
+    QTimer.singleShot(500, choose_webcam)
+    return real_exec()
+
+
+# Let the application create its own QApplication, as it does for a user.
+QApplication.exec = exec_and_choose
 exit_code = rgb_thresholding.main()
 if next(keys, None) is not None:
     sys.exit("The application stopped before the last scripted key")
