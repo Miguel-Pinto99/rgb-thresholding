@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Apply the saved limits to an image and show the result."""
 
 import argparse
@@ -9,9 +8,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from functions.display import has_display
-from functions.get_data import BUNDLED_IMAGE, read_image, write_image
-from functions.limits import apply_limits, load_limits
+from rgb_thresholding.display import has_display
+from rgb_thresholding.image_source import BUNDLED_IMAGE, read_image, write_image
+from rgb_thresholding.limits import apply_limits, load_limits
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +35,7 @@ def main(arguments: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     parameters = load_limits()
     if parameters is None:
-        logger.error("Run rgb_thresholding.py and press 'w' to save the limits first")
+        logger.error("Run rgb-thresholding and press 'w' to save the limits first")
         return 1
 
     image = read_image(options.image)

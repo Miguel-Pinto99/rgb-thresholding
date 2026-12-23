@@ -41,8 +41,8 @@ jobs:
             - name: Run the applications without a display
               if: runner.os == 'Linux'
               run: |
-                  uv run --locked apply_limits.py
-                  if uv run --locked rgb_thresholding.py; then exit 1; fi
+                  uv run --locked apply-limits
+                  if uv run --locked rgb-thresholding; then exit 1; fi
             - name: Smoke test with real windows and no webcam
               if: runner.os == 'Linux'
               run: xvfb-run -a uv run --locked python tests/smoke_gui.py

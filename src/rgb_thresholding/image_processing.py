@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-from functions.display import get_screen_size
+from rgb_thresholding.display import get_screen_size
 
 
 def prepare_image(image: np.ndarray) -> np.ndarray:

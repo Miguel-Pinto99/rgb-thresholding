@@ -2,6 +2,7 @@
 
 import json
 import logging
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,10 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
-LIMITS_PATH = Path(__file__).resolve().parent.parent / "resources/json/limits.json"
+# The user's own limits live in the folder the command is run from. Until they are
+# saved there, the sample shipped with the package is used.
+LIMITS_PATH = Path("limits.json")
+SAMPLE_LIMITS_PATH = Path(str(files("rgb_thresholding"))) / "resources/limits.json"
 
 # Channel names in the order OpenCV stores them (BGR, not RGB).
 CHANNELS = {"RGB": ("B", "G", "R"), "HSV": ("H", "S", "V")}
@@ -38,12 +42,15 @@ def save_limits(parameters: dict[str, Any], path: Path = LIMITS_PATH) -> bool:
     except OSError as error:
         logger.error("Could not write limits to %s: %s", path, error)
         return False
-    logger.info("Limits written to %s", path)
+    logger.info("Limits written to %s", path.resolve())
     return True
 
 
 def load_limits(path: Path = LIMITS_PATH) -> dict[str, Any] | None:
     """Return the saved limits, or None (with a logged reason) if unusable."""
+    if path == LIMITS_PATH and not path.exists():
+        logger.info("No %s here, using the sample limits", path)
+        path = SAMPLE_LIMITS_PATH
     try:
         parameters = json.loads(path.read_text(encoding="utf-8"))
         mins, maxs = get_bounds(parameters)
