@@ -1,306 +1,115 @@
+import logging
+from pathlib import Path
+from typing import Any
+
 import cv2
 import numpy as np
 from colorama import Fore, Style
-import json
-import os
-from typing import Any
+
+from functions.limits import (
+    CHANNELS,
+    LIMITS_PATH,
+    build_limits,
+    get_bounds,
+    load_limits,
+    save_limits,
+)
+
+logger = logging.getLogger(__name__)
+
+# One (low, high) pair per channel, shared by both color models.
+TRACKBARS = (
+    ("LOW B/H", "HIGH B/H"),
+    ("LOW G/S", "HIGH G/S"),
+    ("LOW R/V", "HIGH R/V"),
+)
+
+CHANNEL_COLORS = {
+    "B": Fore.BLUE,
+    "G": Fore.GREEN,
+    "R": Fore.RED,
+    "H": Fore.CYAN,
+    "S": Fore.MAGENTA,
+    "V": Fore.LIGHTBLUE_EX,
+}
 
 
-class Window_Adjust_Threshold:
-    def __init__(self):
-        self.window_dir = os.path.normpath(os.getcwd())
-        self.name_directory = "resources"
-        self.name_subdirectory_json = "json"
-        self.name_json_file = "limits.json"
-        self.path_json_file = rf"{self.window_dir}\{self.name_directory}\{self.name_subdirectory_json}\{self.name_json_file}"
-        self.path_json_file_exists = os.path.exists(self.path_json_file)
+class ThresholdWindow:
+    window_name = "Color Segmenter"
 
-        self.window_name = "Color Segmenter"
+    def __init__(self, limits_path: Path = LIMITS_PATH) -> None:
+        self.limits_path = limits_path
+        self.printed_parameters: dict[str, Any] | None = None
 
-    def get_trackbar_parameters(self, image: np.ndarray, mode: str) -> dict[str, Any]:
-        Threshold_LOW_B_H = cv2.getTrackbarPos("LOW B/H", self.window_name)
-        Threshold_HIGH_B_H = cv2.getTrackbarPos("HIGH B/H", self.window_name)
-
-        if Threshold_HIGH_B_H < Threshold_LOW_B_H:
-            cv2.setTrackbarPos("HIGH B/H", self.window_name, Threshold_LOW_B_H)
-
-        Threshold_LOW_G_S = cv2.getTrackbarPos("LOW G/S", self.window_name)
-        Threshold_HIGH_G_S = cv2.getTrackbarPos("HIGH G/S", self.window_name)
-        if Threshold_HIGH_G_S < Threshold_LOW_G_S:
-            cv2.setTrackbarPos("HIGH G/S", self.window_name, Threshold_LOW_G_S)
-
-        Threshold_LOW_R_V = cv2.getTrackbarPos("LOW R/V", self.window_name)
-        Threshold_HIGH_R_V = cv2.getTrackbarPos("HIGH R/V", self.window_name)
-        if Threshold_HIGH_R_V < Threshold_LOW_R_V:
-            cv2.setTrackbarPos("HIGH R/V", self.window_name, Threshold_LOW_R_V)
-
-        if mode == "RGB":
-            print("\n\nNew threshold defined by:\n")
-            print(
-                Fore.BLUE
-                + "TH_B_min = "
-                + Style.RESET_ALL
-                + str(Threshold_LOW_B_H)
-                + Fore.BLUE
-                + ", TH_B_max = "
-                + Style.RESET_ALL
-                + str(Threshold_HIGH_B_H)
-            )
-            print(
-                Fore.GREEN
-                + "TH_G_min = "
-                + Style.RESET_ALL
-                + str(Threshold_LOW_G_S)
-                + Fore.GREEN
-                + ", TH_G_max = "
-                + Style.RESET_ALL
-                + str(Threshold_HIGH_G_S)
-            )
-            print(
-                Fore.RED
-                + "TH_R_min = "
-                + Style.RESET_ALL
-                + str(Threshold_LOW_R_V)
-                + Fore.RED
-                + ", TH_R_max = "
-                + Style.RESET_ALL
-                + str(Threshold_HIGH_R_V)
-            )
-
-            parameters = {
-                "limits": {
-                    "B": {"min": Threshold_LOW_B_H, "max": Threshold_HIGH_B_H},
-                    "G": {"min": Threshold_LOW_G_S, "max": Threshold_HIGH_G_S},
-                    "R": {"min": Threshold_LOW_R_V, "max": Threshold_HIGH_R_V},
-                },
-                "mode": mode,
-            }
-
-            mins = np.array(
-                [
-                    parameters["limits"]["B"]["min"],
-                    parameters["limits"]["G"]["min"],
-                    parameters["limits"]["R"]["min"],
-                ]
-            )
-            maxs = np.array(
-                [
-                    parameters["limits"]["B"]["max"],
-                    parameters["limits"]["G"]["max"],
-                    parameters["limits"]["R"]["max"],
-                ]
-            )
-
-        else:
-            print("\n\nNew threshold defined by:\n")
-            print(
-                Fore.CYAN
-                + "TH_H_min = "
-                + Style.RESET_ALL
-                + str(Threshold_LOW_B_H)
-                + Fore.CYAN
-                + ", TH_H_max = "
-                + Style.RESET_ALL
-                + str(Threshold_HIGH_B_H)
-            )
-            print(
-                Fore.MAGENTA
-                + "TH_S_min = "
-                + Style.RESET_ALL
-                + str(Threshold_LOW_G_S)
-                + Fore.MAGENTA
-                + ", TH_S_max = "
-                + Style.RESET_ALL
-                + str(Threshold_HIGH_G_S)
-            )
-            print(
-                Fore.LIGHTBLUE_EX
-                + "TH_V_min = "
-                + Style.RESET_ALL
-                + str(Threshold_LOW_R_V)
-                + Fore.LIGHTBLUE_EX
-                + ", TH_V_max = "
-                + Style.RESET_ALL
-                + str(Threshold_HIGH_R_V)
-            )
-
-            parameters = {
-                "limits": {
-                    "H": {"min": Threshold_LOW_B_H, "max": Threshold_HIGH_B_H},
-                    "S": {"min": Threshold_LOW_G_S, "max": Threshold_HIGH_G_S},
-                    "V": {"min": Threshold_LOW_R_V, "max": Threshold_HIGH_R_V},
-                },
-                "mode": mode,
-            }
-
-            mins = np.array(
-                [
-                    parameters["limits"]["H"]["min"],
-                    parameters["limits"]["S"]["min"],
-                    parameters["limits"]["V"]["min"],
-                ]
-            )
-            maxs = np.array(
-                [
-                    parameters["limits"]["H"]["max"],
-                    parameters["limits"]["S"]["max"],
-                    parameters["limits"]["V"]["max"],
-                ]
-            )
-
-        mask = cv2.inRange(image, mins, maxs)
-        image_masked = cv2.bitwise_and(image, image, mask=mask)
-
-        rgb_mask = cv2.cvtColor(mask, cv2.COLOR_GRAY2RGB)
-
-        all = np.concatenate((rgb_mask, image_masked), axis=1)
-        cv2.imshow(self.window_name, all)
-
-        return parameters
-
-    def set_old_values(self) -> None:
-        with open(self.path_json_file) as json_file:
-            parameters = json.load(json_file)
-
-        mode = parameters["mode"]
-        if mode == "HSV":
-            mins = np.array(
-                [
-                    parameters["limits"]["H"]["min"],
-                    parameters["limits"]["S"]["min"],
-                    parameters["limits"]["V"]["min"],
-                ]
-            )
-            maxs = np.array(
-                [
-                    parameters["limits"]["H"]["max"],
-                    parameters["limits"]["S"]["max"],
-                    parameters["limits"]["V"]["max"],
-                ]
-            )
-        else:
-            mins = np.array(
-                [
-                    parameters["limits"]["B"]["min"],
-                    parameters["limits"]["G"]["min"],
-                    parameters["limits"]["R"]["min"],
-                ]
-            )
-            maxs = np.array(
-                [
-                    parameters["limits"]["B"]["max"],
-                    parameters["limits"]["G"]["max"],
-                    parameters["limits"]["R"]["max"],
-                ]
-            )
-
-        cv2.setTrackbarPos("LOW B/H", self.window_name, mins[0])
-        cv2.setTrackbarPos("HIGH B/H", self.window_name, maxs[0])
-        cv2.setTrackbarPos("LOW G/S", self.window_name, mins[1])
-        cv2.setTrackbarPos("HIGH G/S", self.window_name, maxs[1])
-        cv2.setTrackbarPos("LOW R/V", self.window_name, mins[2])
-        cv2.setTrackbarPos("HIGH R/V", self.window_name, maxs[2])
-
-    def create_trackBars(self) -> None:
-        min_threshold = 0
-        max_threshold = 255
+    def create_trackbars(self) -> None:
         cv2.namedWindow(self.window_name)
         cv2.moveWindow(self.window_name, 0, 0)
+        for names in TRACKBARS:
+            for name in names:
+                # Values are polled every frame, so the callback has nothing to do.
+                cv2.createTrackbar(name, self.window_name, 0, 255, lambda _: None)
 
-        cv2.createTrackbar(
-            "LOW B/H",
-            self.window_name,
-            min_threshold,
-            max_threshold,
-            self.get_trackbar_parameters,
-        )
-        cv2.createTrackbar(
-            "HIGH B/H",
-            self.window_name,
-            min_threshold,
-            max_threshold,
-            self.get_trackbar_parameters,
-        )
-        cv2.createTrackbar(
-            "LOW G/S",
-            self.window_name,
-            min_threshold,
-            max_threshold,
-            self.get_trackbar_parameters,
-        )
-        cv2.createTrackbar(
-            "HIGH G/S",
-            self.window_name,
-            min_threshold,
-            max_threshold,
-            self.get_trackbar_parameters,
-        )
-        cv2.createTrackbar(
-            "LOW R/V",
-            self.window_name,
-            min_threshold,
-            max_threshold,
-            self.get_trackbar_parameters,
-        )
-        cv2.createTrackbar(
-            "HIGH R/V",
-            self.window_name,
-            min_threshold,
-            max_threshold,
-            self.get_trackbar_parameters,
-        )
+    def is_open(self) -> bool:
+        return cv2.getWindowProperty(self.window_name, cv2.WND_PROP_VISIBLE) >= 1
 
-    def check_file(self, mode: str) -> None:
-        if self.path_json_file_exists is False:
-            with open(self.path_json_file, "w+") as file:
-                if mode == "HSV":
-                    parameters = {
-                        "limits": {
-                            "H": {"min": 0, "max": 0},
-                            "S": {"min": 0, "max": 0},
-                            "V": {"min": 0, "max": 0},
-                        },
-                        "mode": mode,
-                    }
-                elif mode == "RGB":
-                    parameters = {
-                        "limits": {
-                            "R": {"min": 0, "max": 0},
-                            "G": {"min": 0, "max": 0},
-                            "B": {"min": 0, "max": 0},
-                        },
-                        "mode": mode,
-                    }
-                file.write(str(parameters))
-        else:
-            pass
+    def read_parameters(self, mode: str) -> dict[str, Any]:
+        mins, maxs = [], []
+        for low_name, high_name in TRACKBARS:
+            low = cv2.getTrackbarPos(low_name, self.window_name)
+            high = cv2.getTrackbarPos(high_name, self.window_name)
+            if high < low:
+                high = low
+                cv2.setTrackbarPos(high_name, self.window_name, high)
+            mins.append(low)
+            maxs.append(high)
+        return build_limits(mode, mins, maxs)
 
-    def keyboard_functions(
-        self, key: int, mode: str, parameters: dict[str, Any]
-    ) -> str:
+    def show(self, image: np.ndarray, parameters: dict[str, Any]) -> None:
+        """Show the mask and the masked image, and print changed thresholds."""
+        if parameters != self.printed_parameters:
+            self._print_parameters(parameters)
+            self.printed_parameters = parameters
+
+        mask = cv2.inRange(image, *get_bounds(parameters))
+        masked_image = cv2.bitwise_and(image, image, mask=mask)
+        mask_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
+        cv2.imshow(self.window_name, np.concatenate((mask_bgr, masked_image), axis=1))
+
+    def load_saved_limits(self, mode: str) -> str:
+        """Move the trackbars to the saved limits and return their color model."""
+        parameters = load_limits(self.limits_path)
+        if parameters is None:
+            return mode
+
+        mins, maxs = get_bounds(parameters)
+        for (low_name, high_name), low, high in zip(TRACKBARS, mins, maxs):
+            cv2.setTrackbarPos(low_name, self.window_name, int(low))
+            cv2.setTrackbarPos(high_name, self.window_name, int(high))
+        logger.info("Loaded saved %s limits", parameters["mode"])
+        return parameters["mode"]
+
+    def handle_key(self, key: int, mode: str, parameters: dict[str, Any]) -> str | None:
+        """Act on a key press. Return the color model to use, or None to exit."""
         if key == ord("w"):
-            with open(self.path_json_file, "w") as file_handle:
-                print(
-                    'You pressed "w" (write). Writing limits to file '
-                    + self.path_json_file
-                )
-                json.dump(parameters, file_handle)
-
-        elif key == ord("e"):
-            print('You pressed "e" (exit). Program Finished!')
-            exit()
-
+            save_limits(parameters, self.limits_path)
         elif key == ord("q"):
-            print('You pressed "q". Loaded old limits!')
-            if self.path_json_file_exists:
-                self.set_old_values()
-
+            return self.load_saved_limits(mode)
         elif key == ord("m"):
-            print('You pressed "m". HSV mode ON')
-            mode = "HSV"
-
+            logger.info("HSV mode on")
+            return "HSV"
         elif key == ord("n"):
-            print('You pressed "n". RGB mode ON')
-            mode = "RGB"
-
+            logger.info("RGB mode on")
+            return "RGB"
+        elif key == ord("e"):
+            return None
         return mode
+
+    def _print_parameters(self, parameters: dict[str, Any]) -> None:
+        print("\nNew threshold defined by:")
+        for channel in CHANNELS[parameters["mode"]]:
+            color = CHANNEL_COLORS[channel]
+            limit = parameters["limits"][channel]
+            print(
+                f"{color}TH_{channel}_min = {Style.RESET_ALL}{limit['min']}"
+                f"{color}, TH_{channel}_max = {Style.RESET_ALL}{limit['max']}"
+            )

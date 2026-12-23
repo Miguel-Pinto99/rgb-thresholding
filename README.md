@@ -2,13 +2,13 @@
 
 ## Description
 
-Repository which holds a simple Python application that allows users to select thresholding values using radio buttons while capturing video from a webcam and then saved them to a json file. This tool is useful for experimenting with different thresholding techniques in real-time, aiding in computer vision projects.
+A simple Python application that lets users select thresholding values with sliders, on a webcam feed or a local image, and save them to a JSON file. This tool is useful for experimenting with different thresholding techniques in real-time, aiding in computer vision projects.
 
 ![Screenshot 2024-10-19 180124](https://github.com/user-attachments/assets/5f4915c0-57ad-49ad-afc8-56396e191ad3)
 
 ## Features
 
-- Adjustable thresholding values using radio buttons
+- Adjustable thresholding values using sliders
 - Supports input from webcam or local image
 - Supports two color models (HSV and RGB)
 
@@ -16,13 +16,13 @@ Repository which holds a simple Python application that allows users to select t
 This project utilizes the following tools and libraries:
 
 - **OpenCV**: An open-source computer vision and machine learning software library. [OpenCV Documentation](https://docs.opencv.org/)
-- **UV**: A Python library for running applications. [UV Documentation](https://docs.astral.sh/uv/getting-started/installation/)
+- **UV**: A Python package and project manager. [UV Documentation](https://docs.astral.sh/uv/getting-started/installation/)
 - **pre-commit**: A framework for managing and maintaining multi-language pre-commit hooks. [pre-commit Documentation](https://pre-commit.com)
 
 ## Usage
 1. Clone the repository:
     ```bash
-    git clone https://github.com/Miguel-Pinto99/RGB-thresholding.git
+    git clone https://github.com/Miguel-Pinto99/rgb-thresholding.git
     ```
 
 2. Install UV:
@@ -32,7 +32,7 @@ This project utilizes the following tools and libraries:
 
 3. Navigate to the project directory:
     ```bash
-    cd RGB-thresholding
+    cd rgb-thresholding
     ```
 
 4. Run the script:
@@ -44,20 +44,20 @@ This project utilizes the following tools and libraries:
 
     ![image](https://github.com/user-attachments/assets/02ebef1d-a829-4abb-a22b-ba54b2ea3bb2)
 
-6. A window will open displaying the webcam feed. Use the radio buttons to select your desired thresholding limits and then press 'w'.
+6. A window will open displaying the webcam feed or the chosen image. Use the sliders to select your desired thresholding limits and then press 'w'. Without a webcam, or if no image is selected, `resources/images/colors.png` is used.
 
 7. Apply limits to an image:
     ```bash
     uv run apply_limits.py
     ```
 
-    Don't forget to change the input.
+    To use another input, change `IMAGE_PATH` in `apply_limits.py`.
 
 ## Instructions
 
 ```
 w- write limits to json file
 q- Load last saved limits
-m/n- Change to RGB/HSV representation
+m/n- Change to HSV/RGB representation
 e- exit
 ```

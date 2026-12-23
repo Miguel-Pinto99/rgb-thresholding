@@ -1,0 +1,39 @@
+name: tests
+
+on:
+    push:
+        branches: [master]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    pytest:
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, windows-latest]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: astral-sh/setup-uv@v10.4.2
+              with:
+                  enable-cache: true
+            - name: Install the system libraries Qt needs
+              if: runner.os == 'Linux'
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends xvfb xauth \
+                      libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+                      libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 \
+                      libxcb-xinerama0 libxcb-xkb1
+            - run: uv run --locked pytest
+            - name: Run the applications without a display
+              if: runner.os == 'Linux'
+              run: |
+                  uv run --locked apply_limits.py
+                  if uv run --locked rgb_thresholding.py; then exit 1; fi
+            - name: Smoke test with real windows and no webcam
+              if: runner.os == 'Linux'
+              run: xvfb-run -a uv run --locked python tests/smoke_gui.py
